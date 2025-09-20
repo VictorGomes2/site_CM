@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>REURB - Login</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            background-color: #f4f4f4;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            flex-direction: column;
+        }
+        .container {
+            background: white;
+            padding: 2em;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        h2 {
+            text-align: center;
+            color: #333;
+        }
+        input {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            box-sizing: border-box;
+        }
+        button {
+            width: 100%;
+            padding: 10px;
+            border: none;
+            background-color: #007bff;
+            color: white;
+            font-size: 16px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        #message {
+            margin-top: 10px;
+            text-align: center;
+            color: green;
+            font-weight: bold;
+        }
+        #data-container {
+            margin-top: 20px;
+            border-top: 1px solid #ccc;
+            padding-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container" id="login-container">
+        <h2>Login</h2>
+        <form id="login-form">
+            <label for="usuario">Usuário:</label>
+            <input type="text" id="usuario" name="usuario" value="admin" required>
+            <label for="senha">Senha:</label>
+            <input type="password" id="senha" name="senha" value="admin" required>
+            <button type="submit">Entrar</button>
+        </form>
+        <p id="message"></p>
+    </div>
+
+    <div class="container" id="data-container" style="display:none;">
+        <h2>Dados de Cadastros</h2>
+        <button onclick="buscarCadastros()">Listar Cadastros</button>
+        <pre id="cadastros-output"></pre>
+    </div>
+
+    <script>
+        // URL do seu backend, agora com o endereço correto
+        const API_URL = "https://backend-88sq.onrender.com";
+        let token = null;
+
+        const loginForm = document.getElementById('login-form');
+        const loginContainer = document.getElementById('login-container');
+        const dataContainer = document.getElementById('data-container');
+        const messageEl = document.getElementById('message');
+        const cadastrosOutputEl = document.getElementById('cadastros-output');
+
+        // Função de login
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const usuario = document.getElementById('usuario').value;
+            const senha = document.getElementById('senha').value;
+            
+            try {
+                const response = await fetch(`${API_URL}/api/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ usuario, senha })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    token = data.token;
+                    messageEl.textContent = 'Login bem-sucedido!';
+                    messageEl.style.color = 'green';
+                    
+                    // Esconde o formulário de login e mostra a tela de dados
+                    loginContainer.style.display = 'none';
+                    dataContainer.style.display = 'block';
+
+                } else {
+                    messageEl.textContent = 'Erro de login: ' + data.mensagem;
+                    messageEl.style.color = 'red';
+                }
+
+            } catch (error) {
+                console.error('Erro na requisição:', error);
+                messageEl.textContent = 'Erro na conexão com o servidor. Verifique o console.';
+                messageEl.style.color = 'red';
+            }
+        });
+
+        // Função para buscar os cadastros
+        async function buscarCadastros() {
+            if (!token) {
+                cadastrosOutputEl.textContent = 'Token de autenticação ausente. Por favor, faça o login novamente.';
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/api/cadastros`, {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    cadastrosOutputEl.textContent = JSON.stringify(data, null, 2);
+                } else {
+                    cadastrosOutputEl.textContent = 'Erro ao buscar dados: ' + data.mensagem;
+                }
+
+            } catch (error) {
+                console.error('Erro na requisição:', error);
+                cadastrosOutputEl.textContent = 'Erro na conexão com o servidor.';
+            }
+        }
+    </script>
+</body>
+</html>
